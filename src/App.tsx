@@ -86,6 +86,7 @@ export default function App() {
   const [trialProfile, setTrialProfile] = useState<UserTrialProfile | null>(null);
   const [billing, setBilling] = useState<BillingStatusData | null>(null);
   const [profileLoading, setProfileLoading] = useState(false);
+  const [profileReadyUid, setProfileReadyUid] = useState<string | null>(null);
 
   const [activeSection, setActiveSection] = useState<NavSection>('home');
   const [settingsFromQuotes, setSettingsFromQuotes] = useState(false);
@@ -214,6 +215,7 @@ export default function App() {
         setDashEditingQuote(null);
         setPresetQuoteClient(null);
         setSyncError(null);
+        setProfileReadyUid(null);
         migratedLocalRef.current = null;
         return;
       }
@@ -232,6 +234,7 @@ export default function App() {
         setDetailClientId(null);
         setPreviewQuoteId(null);
         setSyncError(null);
+        setProfileReadyUid(null);
       }
     });
     return unsub;
@@ -242,20 +245,28 @@ export default function App() {
 
     let active = true;
     setProfileLoading(true);
+    setProfileReadyUid(null);
 
-    Promise.all([
-      ensureUserProfile(user),
-      fetchBillingStatus(user),
-      fetchNotificationSettings(user),
-    ])
-      .then(([profile, , notifSettings]) => {
+    const profilePromise = ensureUserProfile(user)
+      .then((profile) => {
         if (!active) return;
         setTrialProfile(profile);
-        if (notifSettings) setNotificationSettings(notifSettings);
+        setProfileReadyUid(user.uid);
+        setSyncError(null);
       })
-      .finally(() => {
-        if (active) setProfileLoading(false);
+      .catch(() => {
+        if (!active) return;
+        setSyncError('Não foi possível acessar sua conta na nuvem. Verifique sua conexão.');
       });
+
+    const billingPromise = fetchBillingStatus(user);
+    const notifPromise = fetchNotificationSettings(user).then((notifSettings) => {
+      if (active && notifSettings) setNotificationSettings(notifSettings);
+    });
+
+    void Promise.allSettled([profilePromise, billingPromise, notifPromise]).finally(() => {
+      if (active) setProfileLoading(false);
+    });
 
     return () => {
       active = false;
@@ -263,7 +274,7 @@ export default function App() {
   }, [authReady, user, fetchBillingStatus]);
 
   useEffect(() => {
-    if (!authReady || !user || !user.emailVerified) return;
+    if (!authReady || !user || !user.emailVerified || profileReadyUid !== user.uid) return;
 
     const uid = user.uid;
     const unsub = subscribeUserAppointments(uid, (cloudItems) => {
@@ -287,7 +298,7 @@ export default function App() {
     });
 
     return unsub;
-  }, [authReady, user]);
+  }, [authReady, user, profileReadyUid]);
 
   useEffect(() => {
     if (!authReady || !user || !user.emailVerified) return;
@@ -321,7 +332,7 @@ export default function App() {
   ]);
 
   useEffect(() => {
-    if (!authReady || !user || !user.emailVerified) return;
+    if (!authReady || !user || !user.emailVerified || profileReadyUid !== user.uid) return;
 
     let active = true;
     loadCompanyProfile(user.uid)
@@ -340,7 +351,7 @@ export default function App() {
       unsubClients();
       unsubQuotes();
     };
-  }, [authReady, user]);
+  }, [authReady, user, profileReadyUid]);
 
   const handleVerifiedRefresh = async () => {
     if (!auth.currentUser) return;
