@@ -1,0 +1,185 @@
+name: Gerar APK com Atualização Automática
+
+permissions:
+  contents: write
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Versão (ex: 2.2.0). Deixe vazio para manter automático.'
+        required: false
+        type: string
+      release_notes:
+        description: 'O que mudou nesta versão (opcional)'
+        required: false
+        type: string
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar código do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Configurar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+
+      - name: Definir versão e número do build automaticamente
+        id: meta
+        env:
+          INPUT_VERSION_NAME: ${{ github.event.inputs.version_name }}
+        run: |
+          NEXT_CODE=$((2 + ${{ github.run_number }}))
+          if [ -n "$INPUT_VERSION_NAME" ]; then
+            NEXT_NAME="$INPUT_VERSION_NAME"
+          elif [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            NEXT_NAME="${GITHUB_REF_NAME#v}"
+          else
+            NEXT_NAME="2.1.${{ github.run_number }}"
+          fi
+          TAG_NAME="v${NEXT_NAME}"
+          echo "version_code=$NEXT_CODE" >> "$GITHUB_OUTPUT"
+          echo "version_name=$NEXT_NAME" >> "$GITHUB_OUTPUT"
+          echo "tag_name=$TAG_NAME" >> "$GITHUB_OUTPUT"
+          echo "Gerando versão $NEXT_NAME (build $NEXT_CODE)"
+
+      - name: Gerar projeto Android conectado a este repositório
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          VERSION_NAME: ${{ steps.meta.outputs.version_name }}
+          VERSION_CODE: ${{ steps.meta.outputs.version_code }}
+          APP_URL: ${{ vars.APP_URL || 'https://ais-pre-omir7yawlotk2d6vkbscdg-411006051149.us-west2.run.app' }}
+        run: |
+          npm install --no-save jszip tsx
+          npx tsx scripts/generate-apk-project.ts --out android-apk-build
+
+      - name: Gerar ícones Android em 5 densidades
+        run: |
+          python3 - <<'PY'
+          import os, subprocess, sys
+          src = "public/pwa-512x512.png"
+          densities = [
+              ("mipmap-mdpi", 48),
+              ("mipmap-hdpi", 72),
+              ("mipmap-xhdpi", 96),
+              ("mipmap-xxhdpi", 144),
+              ("mipmap-xxxhdpi", 192),
+          ]
+          try:
+              from PIL import Image
+          except ImportError:
+              subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "pillow"])
+              from PIL import Image
+          img = Image.open(src).convert("RGBA")
+          for folder, size in densities:
+              out = os.path.join("android-apk-build", "app", "src", "main", "res", folder)
+              os.makedirs(out, exist_ok=True)
+              resized = img.resize((size, size), Image.Resampling.LANCZOS)
+              resized.save(os.path.join(out, "ic_launcher.png"))
+              resized.save(os.path.join(out, "ic_launcher_round.png"))
+          print("Ícones Android gerados com sucesso.")
+          PY
+
+      - name: Verificar chave fixa de assinatura (Secrets)
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > android-apk-build/release-keystore.jks
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo "Assinando APK Release com chave fixa."
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Secrets ainda não configurados: compilando APK Debug."
+          fi
+
+      - name: Compilar APK Release (assinado)
+        if: steps.signing.outputs.enabled == 'true'
+        working-directory: android-apk-build
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          VERSION_CODE: ${{ steps.meta.outputs.version_code }}
+          VERSION_NAME: ${{ steps.meta.outputs.version_name }}
+        run: gradle assembleRelease --no-daemon
+
+      - name: Compilar APK Debug
+        if: steps.signing.outputs.enabled != 'true'
+        working-directory: android-apk-build
+        env:
+          VERSION_CODE: ${{ steps.meta.outputs.version_code }}
+          VERSION_NAME: ${{ steps.meta.outputs.version_name }}
+        run: gradle assembleDebug --no-daemon
+
+      - name: Preparar agenda-tecnica.apk e latest.json
+        env:
+          REPO: ${{ github.repository }}
+          VERSION_CODE: ${{ steps.meta.outputs.version_code }}
+          VERSION_NAME: ${{ steps.meta.outputs.version_name }}
+          TAG_NAME: ${{ steps.meta.outputs.tag_name }}
+          NOTES: ${{ github.event.inputs.release_notes }}
+          SIGNED: ${{ steps.signing.outputs.enabled }}
+        run: |
+          mkdir -p dist-apk
+          if [ "$SIGNED" = "true" ]; then
+            cp android-apk-build/app/build/outputs/apk/release/app-release.apk dist-apk/agenda-tecnica.apk
+          else
+            cp android-apk-build/app/build/outputs/apk/debug/app-debug.apk dist-apk/agenda-tecnica.apk
+          fi
+          python3 - <<'PY'
+          import json, os, datetime
+          manifest = {
+              "versionName": os.environ["VERSION_NAME"],
+              "versionCode": int(os.environ["VERSION_CODE"]),
+              "apkUrl": f"https://github.com/{os.environ['REPO']}/releases/download/{os.environ['TAG_NAME']}/agenda-tecnica.apk",
+              "notes": os.environ.get("NOTES", "").strip() or "Nova versão com melhorias e correções.",
+              "publishedAt": datetime.datetime.utcnow().isoformat() + "Z",
+          }
+          with open("dist-apk/latest.json", "w", encoding="utf-8") as f:
+              json.dump(manifest, f, ensure_ascii=False, indent=2)
+          PY
+
+      - name: Remover chave temporária
+        if: always()
+        run: rm -f android-apk-build/release-keystore.jks
+
+      - name: Salvar APK para download (Artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: agenda-tecnica-apk
+          path: |
+            dist-apk/agenda-tecnica.apk
+            dist-apk/latest.json
+
+      - name: Publicar Release (ativa botão Atualizar no app)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag_name }}
+          name: "Agenda Técnica v${{ steps.meta.outputs.version_name }}"
+          body: ${{ github.event.inputs.release_notes || 'Atualização automática gerada ao enviar mudanças para o GitHub.' }}
+          make_latest: "true"
+          files: |
+            dist-apk/agenda-tecnica.apk
+            dist-apk/latest.json

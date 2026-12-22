@@ -1,0 +1,54 @@
+name: Gerar Chave Fixa do APK (Opcional - 1 vez)
+
+on:
+  workflow_dispatch:
+    inputs:
+      keystore_password:
+        description: 'Escolha uma senha (mínimo 6 caracteres)'
+        required: true
+        type: string
+
+jobs:
+  generate-key:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Gerar arquivo .jks e Base64
+        env:
+          KEY_PASS: ${{ github.event.inputs.keystore_password }}
+        run: |
+          if [ "${#KEY_PASS}" -lt 6 ]; then
+            echo "A senha precisa ter pelo menos 6 caracteres."
+            exit 1
+          fi
+          mkdir -p out-key
+          keytool -genkeypair -v \
+            -keystore out-key/agenda-tecnica-release.jks \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -alias agenda-tecnica \
+            -storepass "$KEY_PASS" \
+            -keypass "$KEY_PASS" \
+            -dname "CN=Agenda Tecnica, O=AgendaTecnica, C=BR"
+          base64 -w 0 out-key/agenda-tecnica-release.jks > out-key/agenda-tecnica-base64.txt
+          cat <<EOF > out-key/INSTRUCOES.txt
+          No GitHub, vá em: Settings > Secrets and variables > Actions > New repository secret
+          Crie os 4 secrets abaixo (uma única vez):
+          - KEYSTORE_BASE64: cole todo o conteúdo de agenda-tecnica-base64.txt
+          - KEYSTORE_PASSWORD: a senha que você digitou
+          - KEY_ALIAS: agenda-tecnica
+          - KEY_PASSWORD: a mesma senha
+
+          Depois, apague este artefato e guarde o .jks em um local privado seguro.
+          EOF
+
+      - name: Baixar chave gerada (expira em 1 dia)
+        uses: actions/upload-artifact@v4
+        with:
+          name: chave-fixa-apk-apague-apos-salvar
+          path: out-key/
+          retention-days: 1

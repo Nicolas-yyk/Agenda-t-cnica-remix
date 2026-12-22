@@ -7,3 +7,5 @@ coverage/
 .env*
 !.env.example
 .data/
+android-apk-build/
+dist-apk/
