@@ -9,3 +9,5 @@ coverage/
 .data/
 android-apk-build/
 dist-apk/
+android-apk-build/
+dist-apk/
