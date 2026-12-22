@@ -1,4 +1,3 @@
-import JSZip from 'jszip';
 import {
   buildApkManifestUrl,
   buildGithubLatestReleaseApiUrl,
@@ -399,26 +398,30 @@ function buildMainActivityKotlin(params: {
         }
     }
 
+    @Suppress("DEPRECATION")
     private fun getInstalledVersionCode(): Long {
         return try {
             val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 packageManager.getPackageInfo(packageName, android.content.pm.PackageManager.PackageInfoFlags.of(0))
             } else {
-                @Suppress("DEPRECATION")
                 packageManager.getPackageInfo(packageName, 0)
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                info.longVersionCode
+            } else {
+                info.versionCode.toLong()
+            }
         } catch (_: Exception) {
             1L
         }
     }
 
+    @Suppress("DEPRECATION")
     private fun getInstalledVersionName(): String {
         return try {
             val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                packageManager.getPackageInfo(packageName, android.content.pm.PackageInfoFlags.of(0))
+                packageManager.getPackageInfo(packageName, android.content.pm.PackageManager.PackageInfoFlags.of(0))
             } else {
-                @Suppress("DEPRECATION")
                 packageManager.getPackageInfo(packageName, 0)
             }
             info.versionName ?: "1.0.0"
@@ -684,26 +687,30 @@ function buildMainActivityKotlin(params: {
         }
     }`
     : `
+    @Suppress("DEPRECATION")
     private fun getInstalledVersionCode(): Long {
         return try {
             val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                packageManager.getPackageInfo(packageName, android.content.pm.PackageInfoFlags.of(0))
+                packageManager.getPackageInfo(packageName, android.content.pm.PackageManager.PackageInfoFlags.of(0))
             } else {
-                @Suppress("DEPRECATION")
                 packageManager.getPackageInfo(packageName, 0)
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                info.longVersionCode
+            } else {
+                info.versionCode.toLong()
+            }
         } catch (_: Exception) {
             1L
         }
     }
 
+    @Suppress("DEPRECATION")
     private fun getInstalledVersionName(): String {
         return try {
             val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                packageManager.getPackageInfo(packageName, android.content.pm.PackageInfoFlags.of(0))
+                packageManager.getPackageInfo(packageName, android.content.pm.PackageManager.PackageInfoFlags.of(0))
             } else {
-                @Suppress("DEPRECATION")
                 packageManager.getPackageInfo(packageName, 0)
             }
             info.versionName ?: "1.0.0"
@@ -1555,6 +1562,7 @@ base64 -w 0 agenda-tecnica-release.jks > agenda-tecnica-base64.txt
 }
 
 export async function generateAndroidApkProjectZip(config: ApkConfig): Promise<Blob> {
+  const { default: JSZip } = await import('jszip');
   const zip = new JSZip();
   const safeColor = /^#[0-9a-fA-F]{6}$/.test(config.themeColor) ? config.themeColor : '#2563EB';
   const textFiles = buildApkProjectTextFiles(config);

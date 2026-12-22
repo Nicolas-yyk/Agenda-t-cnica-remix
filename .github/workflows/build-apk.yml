@@ -66,9 +66,7 @@ jobs:
           VERSION_NAME: ${{ steps.meta.outputs.version_name }}
           VERSION_CODE: ${{ steps.meta.outputs.version_code }}
           APP_URL: ${{ vars.APP_URL || 'https://ais-pre-omir7yawlotk2d6vkbscdg-411006051149.us-west2.run.app' }}
-        run: |
-          npm install --no-save jszip tsx
-          npx tsx scripts/generate-apk-project.ts --out android-apk-build
+        run: npx --yes tsx@4 scripts/generate-apk-project.ts --out android-apk-build
 
       - name: Gerar ícones Android em 5 densidades
         run: |
@@ -85,7 +83,10 @@ jobs:
           try:
               from PIL import Image
           except ImportError:
-              subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "pillow"])
+              try:
+                  subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "--break-system-packages", "pillow"])
+              except subprocess.CalledProcessError:
+                  subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "pillow"])
               from PIL import Image
           img = Image.open(src).convert("RGBA")
           for folder, size in densities:
@@ -96,6 +97,20 @@ jobs:
               resized.save(os.path.join(out, "ic_launcher_round.png"))
           print("Ícones Android gerados com sucesso.")
           PY
+
+      - name: Configurar Android SDK e licenças
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          if [ ! -d "$SDK" ]; then
+            echo "Erro: Android SDK não encontrado em $SDK"
+            exit 1
+          fi
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          printf 'sdk.dir=%s\n' "$SDK" > android-apk-build/local.properties
+          if [ -f "$SDK/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          fi
 
       - name: Verificar chave fixa de assinatura (Secrets)
         id: signing
@@ -155,7 +170,7 @@ jobs:
               "versionCode": int(os.environ["VERSION_CODE"]),
               "apkUrl": f"https://github.com/{os.environ['REPO']}/releases/download/{os.environ['TAG_NAME']}/agenda-tecnica.apk",
               "notes": os.environ.get("NOTES", "").strip() or "Nova versão com melhorias e correções.",
-              "publishedAt": datetime.datetime.utcnow().isoformat() + "Z",
+              "publishedAt": datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z"),
           }
           with open("dist-apk/latest.json", "w", encoding="utf-8") as f:
               json.dump(manifest, f, ensure_ascii=False, indent=2)
