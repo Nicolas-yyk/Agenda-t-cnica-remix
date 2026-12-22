@@ -1,0 +1,348 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private user account profile and 7-day trial metadata.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "planStatus": {
+          "type": "string",
+          "enum": ["trial"]
+        },
+        "preferredMethod": {
+          "type": "string",
+          "enum": ["none", "card", "pix"]
+        },
+        "autoRenew": {
+          "type": "boolean"
+        },
+        "monthlyPriceBrl": {
+          "type": "number"
+        },
+        "trialStartedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "planStatus",
+        "preferredMethod",
+        "autoRenew",
+        "monthlyPriceBrl",
+        "trialStartedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Appointment": {
+      "title": "Appointment",
+      "description": "Technical service appointment belonging to a specific technician user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nome": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "tel": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "srv": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "end": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "data": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "hora": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pendente", "agendado", "concluido", "cancelado"]
+        },
+        "obs": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "nome",
+        "tel",
+        "srv",
+        "end",
+        "data",
+        "hora",
+        "status",
+        "obs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CompanyProfile": {
+      "title": "CompanyProfile",
+      "description": "Fixed company identity (name, address, phone, document, logo) used in generated PDF quotes.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "companyName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "companyAddress": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "companyPhone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "companyDoc": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "logoDataUrl": {
+          "type": "string",
+          "maxLength": 150000
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "companyName",
+        "companyAddress",
+        "companyPhone",
+        "companyDoc",
+        "logoDataUrl",
+        "updatedAt"
+      ]
+    },
+    "QuoteClient": {
+      "title": "QuoteClient",
+      "description": "Saved client directory entry selectable when generating quotes.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "name",
+        "phone",
+        "address",
+        "email",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Quote": {
+      "title": "Quote",
+      "description": "Itemized service quote for PDF export.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "number": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "clientId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "clientName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "clientPhone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "clientAddress": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "issueDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "validUntil": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "status": {
+          "type": "string",
+          "enum": ["rascunho", "enviado", "aprovado", "recusado"]
+        },
+        "items": {
+          "type": "array"
+        },
+        "discount": {
+          "type": "number"
+        },
+        "total": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "number",
+        "clientId",
+        "clientName",
+        "clientPhone",
+        "clientAddress",
+        "issueDate",
+        "validUntil",
+        "status",
+        "items",
+        "discount",
+        "total",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private user account and immutable 7-day trial window."
+    },
+    "/users/{userId}/appts/{apptId}": {
+      "schema": { "$ref": "#/entities/Appointment" },
+      "description": "Technical service appointments owned by the authenticated user."
+    },
+    "/users/{userId}/company/{docId}": {
+      "schema": { "$ref": "#/entities/CompanyProfile" },
+      "description": "Fixed company profile (name, address, logo) for quotes."
+    },
+    "/users/{userId}/clients/{clientId}": {
+      "schema": { "$ref": "#/entities/QuoteClient" },
+      "description": "Saved client directory owned by the authenticated user."
+    },
+    "/users/{userId}/quotes/{quoteId}": {
+      "schema": { "$ref": "#/entities/Quote" },
+      "description": "Itemized service quotes owned by the authenticated user."
+    }
+  }
+}

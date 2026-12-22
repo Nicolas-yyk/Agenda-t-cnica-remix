@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Agenda Tecnica</title>
+<meta name="claude:search" content="Agenda de atendimentos técnicos para segurança eletrônica: portões, cerca elétrica, câmeras, alarme e interfone. Cadastre clientes, marque data e hora e controle o status (pendente, agendado, concluído, cancelado) com filtros e busca. Parecido com um app de agendamento de serviços.">
+<meta name="theme-color" content="#1f5fd6">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f5f6f8;--card:#fff;--tx:#1b1f27;--mut:#6b7280;--bd:#e3e6eb;--pri:#1f5fd6;
+--pen:#d97706;--pen-bg:#fef3c7;--ag:#1f5fd6;--ag-bg:#dbeafe;--con:#15803d;--con-bg:#dcfce7;--can:#b91c1c;--can-bg:#fee2e2}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171c;--card:#1d2128;--tx:#eceef2;--mut:#9aa3b2;--bd:#2d333d;--pri:#5b9bff;
+--pen:#fbbf24;--pen-bg:#3a2d0b;--ag:#7db3ff;--ag-bg:#14284a;--con:#4ade80;--con-bg:#10301c;--can:#f87171;--can-bg:#3d1717}}
+:root[data-theme="dark"]{--bg:#14171c;--card:#1d2128;--tx:#eceef2;--mut:#9aa3b2;--bd:#2d333d;--pri:#5b9bff;--pen:#fbbf24;--pen-bg:#3a2d0b;--ag:#7db3ff;--ag-bg:#14284a;--con:#4ade80;--con-bg:#10301c;--can:#f87171;--can-bg:#3d1717}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;width:100%;max-width:100%;overflow-x:hidden}
+body{max-width:100vw;overflow-x:hidden}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;padding-bottom:90px}
+header{padding:16px 16px 8px}
+h1{font-size:20px;margin:0 0 10px}
+input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);font:inherit}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 16px}
+.chip{flex:none;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:20px;padding:7px 13px;font:inherit;font-size:14px}
+.chip.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+main{padding:0 16px}
+.day{font-size:13px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:16px 0 8px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:13px;margin-bottom:10px}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.nm{font-weight:600}.sub{color:var(--mut);font-size:14px;margin-top:2px}
+.hr{font-weight:700;font-size:15px;white-space:nowrap}
+.st{display:inline-block;border-radius:12px;padding:3px 10px;font-size:13px;font-weight:600;border:0;font-family:inherit}
+.st{color:#fff!important}
+.st.pendente{background:#f97316}.st.agendado{background:#2563eb}.st.concluido{background:#16a34a}.st.cancelado{background:#dc2626}
+.card{border-left:6px solid var(--bd)}
+.card.s-pendente{border-left-color:#f97316}.card.s-agendado{border-left-color:#2563eb}.card.s-concluido{border-left-color:#16a34a}.card.s-cancelado{border-left-color:#dc2626}
+.chip.c-pendente{border-color:#f97316}.chip.c-agendado{border-color:#2563eb}.chip.c-concluido{border-color:#16a34a}.chip.c-cancelado{border-color:#dc2626}
+.chip.on.c-pendente{background:#f97316}.chip.on.c-agendado{background:#2563eb}.chip.on.c-concluido{background:#16a34a}.chip.on.c-cancelado{background:#dc2626}
+.acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.btn{border:1px solid var(--bd);background:transparent;color:var(--tx);border-radius:9px;padding:7px 11px;font:inherit;font-size:14px;text-decoration:none}
+.btn.p{background:var(--pri);border-color:var(--pri);color:#fff}
+.empty{text-align:center;color:var(--mut);padding:40px 10px}
+.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--pri);color:#fff;border:0;border-radius:28px;padding:15px 22px;font:inherit;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+dialog{border:0;border-radius:16px;padding:16px;width:min(94vw,460px);background:var(--bg);color:var(--tx);max-height:92vh}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.foot{display:flex;gap:8px;margin-top:16px}.foot .btn{flex:1;padding:12px}
+.note{font-size:12px;color:var(--mut);text-align:center;margin:18px 0}
+</style>
+</head>
+<body>
+<header>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><h1 style="margin:0">Agenda Técnica</h1><div style="display:flex;gap:6px"><button class="btn" id="bk">Backup</button><button class="btn" id="rs">Restaurar</button></div></div><input id="fi" type="file" accept="application/json,.json" hidden>
+  <input id="q" type="search" placeholder="Buscar cliente, endereço ou serviço">
+</header>
+<div class="chips" id="chips"></div>
+<main id="list"></main>
+<div class="note" id="note"></div>
+<button class="fab" id="add">+ Novo atendimento</button>
+
+<dialog id="dlg">
+  <h2 id="dt" style="margin:0 0 4px;font-size:18px">Novo atendimento</h2>
+  <label>Cliente</label><input id="f_nome" placeholder="Nome">
+  <div class="two">
+    <div><label>Telefone / WhatsApp</label><input id="f_tel" type="tel" placeholder="(00) 00000-0000"></div>
+    <div><label>Serviço</label><select id="f_srv"></select></div>
+  </div>
+  <label>Endereço</label><input id="f_end" placeholder="Rua, número, bairro">
+  <div class="two">
+    <div><label>Data</label><input id="f_data" type="date"></div>
+    <div><label>Hora</label><input id="f_hora" type="time"></div>
+  </div>
+  <label>Status</label><select id="f_st"></select>
+  <label>Observações</label><textarea id="f_obs" rows="3" placeholder="Defeito relatado, peças, valor..."></textarea>
+  <div class="foot">
+    <button class="btn" id="del" style="color:var(--can)">Excluir</button>
+    <button class="btn" id="cancel">Fechar</button>
+    <button class="btn p" id="save">Salvar</button>
+  </div>
+</dialog>
+
+<script>
+const STATUS=[["pendente","Pendente"],["agendado","Agendado"],["concluido","Concluído"],["cancelado","Cancelado"]];
+const SERV=["Portão eletrônico","Cerca elétrica","Câmeras","Alarme","Interfone","Outro"];
+const $=id=>document.getElementById(id);
+let items=[],filter="todos",editId=null,db=null,uid=null;
+const LS="agenda-tecnica-v1";
+
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function stLabel(k){return (STATUS.find(s=>s[0]===k)||[0,k])[1]}
+function fmtDay(d){if(!d)return"Sem data";const t=new Date(d+"T12:00:00");const hoje=new Date().toISOString().slice(0,10);
+  const n=t.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"});return d===hoje?"Hoje · "+n:n}
+function digits(s){return String(s||"").replace(/\D/g,"")}
+
+function loadLocal(){try{items=JSON.parse(localStorage.getItem(LS)||"[]")}catch(e){items=[]}}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(items))}catch(e){}}
+async function persist(it){
+  const i=items.findIndex(x=>x.id===it.id);if(i>=0)items[i]=it;else items.push(it);
+  saveLocal();render();
+  if(db){try{await db.doc("data/users/"+uid+"/appts/"+it.id).set(it)}catch(e){console.error(e)}}
+}
+async function remove(id){
+  items=items.filter(x=>x.id!==id);saveLocal();render();
+  if(db){try{await db.doc("data/users/"+uid+"/appts/"+id).delete()}catch(e){console.error(e)}}
+}
+
+function render(){
+  const q=$("q").value.trim().toLowerCase();
+  $("chips").innerHTML=[["todos","Todos",items.length]].concat(STATUS.map(s=>[s[0],s[1],items.filter(i=>i.status===s[0]).length]))
+    .map(c=>`<button class="chip c-${c[0]} ${filter===c[0]?"on":""}" data-f="${c[0]}">${c[1]} (${c[2]})</button>`).join("");
+  let l=items.filter(i=>(filter==="todos"||i.status===filter)&&(!q||[i.nome,i.end,i.srv,i.obs].join(" ").toLowerCase().includes(q)));
+  l.sort((a,b)=>((a.data||"9999")+(a.hora||"")).localeCompare((b.data||"9999")+(b.hora||"")));
+  if(!l.length){$("list").innerHTML='<div class="empty">Nenhum atendimento aqui.<br>Toque em “+ Novo atendimento”.</div>';return}
+  let out="",last=null;
+  for(const i of l){
+    if(i.data!==last){out+=`<div class="day">${esc(fmtDay(i.data))}</div>`;last=i.data}
+    const tel=digits(i.tel);
+    out+=`<div class="card s-${esc(i.status)}" data-id="${esc(i.id)}">
+      <div class="row"><div><div class="nm">${esc(i.nome)}</div><div class="sub">${esc(i.srv)}${i.end?" · "+esc(i.end):""}</div></div>
+      <div class="hr">${esc(i.hora||"")}</div></div>
+      ${i.obs?`<div class="sub" style="margin-top:6px">${esc(i.obs)}</div>`:""}
+      <div class="acts">
+        <button class="st ${esc(i.status)}" data-act="cycle">${esc(stLabel(i.status))} ↻</button>
+        ${tel?`<a class="btn" href="https://wa.me/55${tel.replace(/^55/,"")}" target="_blank" rel="noopener">WhatsApp</a>`:""}
+        ${i.end?`<a class="btn" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(i.end)}" target="_blank" rel="noopener">Mapa</a>`:""}
+        <button class="btn" data-act="edit">Editar</button>
+      </div></div>`;
+  }
+  $("list").innerHTML=out;
+}
+
+function openForm(id){
+  editId=id;const it=items.find(x=>x.id===id)||{};
+  $("dt").textContent=id?"Editar atendimento":"Novo atendimento";
+  $("f_nome").value=it.nome||"";$("f_tel").value=it.tel||"";$("f_srv").value=it.srv||SERV[0];
+  $("f_end").value=it.end||"";$("f_data").value=it.data||new Date().toISOString().slice(0,10);
+  $("f_hora").value=it.hora||"";$("f_st").value=it.status||"pendente";$("f_obs").value=it.obs||"";
+  $("del").style.display=id?"":"none";$("dlg").showModal();
+}
+
+$("f_srv").innerHTML=SERV.map(s=>`<option>${esc(s)}</option>`).join("");
+$("f_st").innerHTML=STATUS.map(s=>`<option value="${s[0]}">${s[1]}</option>`).join("");
+$("add").onclick=()=>openForm(null);
+$("cancel").onclick=()=>$("dlg").close();
+$("q").oninput=render;
+$("save").onclick=()=>{
+  const nome=$("f_nome").value.trim();
+  if(!nome){$("f_nome").focus();return}
+  persist({id:editId||("a"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),nome,tel:$("f_tel").value.trim(),srv:$("f_srv").value,
+    end:$("f_end").value.trim(),data:$("f_data").value,hora:$("f_hora").value,status:$("f_st").value,obs:$("f_obs").value.trim()});
+  $("dlg").close();
+};
+$("del").onclick=()=>{
+  if($("del").dataset.ok!=="1"){$("del").dataset.ok="1";$("del").textContent="Confirmar?";setTimeout(()=>{$("del").dataset.ok="";$("del").textContent="Excluir"},3000);return}
+  $("del").dataset.ok="";$("del").textContent="Excluir";remove(editId);$("dlg").close();
+};
+$("chips").onclick=e=>{const b=e.target.closest("[data-f]");if(b){filter=b.dataset.f;render()}};
+$("list").onclick=e=>{
+  const b=e.target.closest("[data-act]");if(!b)return;
+  const id=b.closest(".card").dataset.id,it=items.find(x=>x.id===id);if(!it)return;
+  if(b.dataset.act==="edit")openForm(id);
+  else{const k=STATUS.map(s=>s[0]);persist(Object.assign({},it,{status:k[(k.indexOf(it.status)+1)%k.length]}))}
+};
+
+loadLocal();render();
+
+$("note").textContent="Dados salvos neste aparelho. Faça backup de vez em quando.";
+$("bk").onclick=()=>{
+  const blob=new Blob([JSON.stringify(items,null,1)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download="agenda-tecnica-backup-"+new Date().toISOString().slice(0,10)+".json";
+  document.body.appendChild(a);a.click();a.remove();
+};
+$("rs").onclick=()=>$("fi").click();
+$("fi").onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{try{
+    const d=JSON.parse(r.result);if(!Array.isArray(d))throw 0;
+    const ids=new Set(items.map(i=>i.id));
+    d.filter(i=>i&&i.id&&i.nome&&!ids.has(i.id)).forEach(i=>items.push(i));
+    saveLocal();render();$("note").textContent="Backup restaurado.";
+  }catch(x){$("note").textContent="Arquivo de backup inválido."}};
+  r.readAsText(f);e.target.value="";
+};
+</script>
+</body>
+</html>

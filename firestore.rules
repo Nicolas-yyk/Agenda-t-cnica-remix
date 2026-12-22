@@ -1,0 +1,486 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable hardened primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.uid == userId;
+    }
+
+    function isValidUserAccount(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'email',
+          'displayName',
+          'planStatus',
+          'preferredMethod',
+          'autoRenew',
+          'monthlyPriceBrl',
+          'trialStartedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'email',
+          'displayName',
+          'planStatus',
+          'preferredMethod',
+          'autoRenew',
+          'monthlyPriceBrl',
+          'trialStartedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 200
+        && data.displayName is string
+        && data.displayName.size() <= 120
+        && data.planStatus == 'trial'
+        && data.preferredMethod in ['none', 'card', 'pix']
+        && data.autoRenew is bool
+        && data.monthlyPriceBrl == 9.8
+        && data.trialStartedAt is timestamp
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAppointment(data, userId, apptId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'nome',
+          'tel',
+          'srv',
+          'end',
+          'data',
+          'hora',
+          'status',
+          'obs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'nome',
+          'tel',
+          'srv',
+          'end',
+          'data',
+          'hora',
+          'status',
+          'obs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string
+        && data.id == apptId
+        && isValidId(data.id)
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.nome is string
+        && data.nome.size() >= 1
+        && data.nome.size() <= 160
+        && data.tel is string
+        && data.tel.size() <= 40
+        && data.srv is string
+        && data.srv.size() <= 60
+        && data.end is string
+        && data.end.size() <= 240
+        && data.data is string
+        && data.data.size() <= 20
+        && data.hora is string
+        && data.hora.size() <= 10
+        && data.status in ['pendente', 'agendado', 'concluido', 'cancelado']
+        && data.obs is string
+        && data.obs.size() <= 2000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCompanyProfile(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'companyName',
+          'companyAddress',
+          'companyPhone',
+          'companyDoc',
+          'logoDataUrl',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'companyName',
+          'companyAddress',
+          'companyPhone',
+          'companyDoc',
+          'logoDataUrl',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.companyName is string
+        && data.companyName.size() <= 160
+        && data.companyAddress is string
+        && data.companyAddress.size() <= 240
+        && data.companyPhone is string
+        && data.companyPhone.size() <= 40
+        && data.companyDoc is string
+        && data.companyDoc.size() <= 40
+        && data.logoDataUrl is string
+        && data.logoDataUrl.size() <= 150000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidQuoteClient(data, userId, clientId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'name',
+          'phone',
+          'address',
+          'email',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'name',
+          'phone',
+          'address',
+          'email',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string
+        && data.id == clientId
+        && isValidId(data.id)
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 160
+        && data.phone is string
+        && data.phone.size() <= 40
+        && data.address is string
+        && data.address.size() <= 240
+        && data.email is string
+        && data.email.size() <= 160
+        && data.notes is string
+        && data.notes.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidQuote(data, userId, quoteId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'number',
+          'clientId',
+          'clientName',
+          'clientPhone',
+          'clientAddress',
+          'issueDate',
+          'validUntil',
+          'status',
+          'items',
+          'discount',
+          'total',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'number',
+          'clientId',
+          'clientName',
+          'clientPhone',
+          'clientAddress',
+          'issueDate',
+          'validUntil',
+          'status',
+          'items',
+          'discount',
+          'total',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string
+        && data.id == quoteId
+        && isValidId(data.id)
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.number is string
+        && data.number.size() >= 1
+        && data.number.size() <= 40
+        && data.clientId is string
+        && data.clientId.size() <= 128
+        && data.clientName is string
+        && data.clientName.size() >= 1
+        && data.clientName.size() <= 160
+        && data.clientPhone is string
+        && data.clientPhone.size() <= 40
+        && data.clientAddress is string
+        && data.clientAddress.size() <= 240
+        && data.issueDate is string
+        && data.issueDate.size() <= 20
+        && data.validUntil is string
+        && data.validUntil.size() <= 20
+        && data.status in ['rascunho', 'enviado', 'aprovado', 'recusado']
+        && data.items is list
+        && data.items.size() >= 1
+        && data.items.size() <= 40
+        && data.items[0] is map
+        && data.items[0].keys().hasOnly(['id', 'description', 'quantity', 'unitPrice'])
+        && data.discount is number
+        && data.discount >= 0
+        && data.total is number
+        && data.total >= 0
+        && data.notes is string
+        && data.notes.size() <= 2000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isVerifiedOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().trialStartedAt == request.time
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().planStatus == existing().planStatus
+        && incoming().monthlyPriceBrl == existing().monthlyPriceBrl
+        && incoming().trialStartedAt == existing().trialStartedAt
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'preferredMethod',
+          'autoRenew',
+          'updatedAt'
+        ]);
+
+      allow delete: if false;
+
+      match /appts/{apptId} {
+        allow get: if isValidId(userId)
+          && isValidId(apptId)
+          && isVerifiedOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow list: if isValidId(userId)
+          && isVerifiedOwner(userId)
+          && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(apptId)
+          && isVerifiedOwner(userId)
+          && isValidAppointment(incoming(), userId, apptId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isValidId(userId)
+          && isValidId(apptId)
+          && isVerifiedOwner(userId)
+          && isValidAppointment(incoming(), userId, apptId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'nome',
+            'tel',
+            'srv',
+            'end',
+            'data',
+            'hora',
+            'status',
+            'obs',
+            'updatedAt'
+          ])
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow delete: if isValidId(userId)
+          && isValidId(apptId)
+          && isVerifiedOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+      }
+
+      match /company/{docId} {
+        allow get: if isValidId(userId)
+          && docId == 'profile'
+          && isVerifiedOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow list: if false;
+
+        allow create: if isValidId(userId)
+          && docId == 'profile'
+          && isVerifiedOwner(userId)
+          && isValidCompanyProfile(incoming(), userId)
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isValidId(userId)
+          && docId == 'profile'
+          && isVerifiedOwner(userId)
+          && isValidCompanyProfile(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'companyName',
+            'companyAddress',
+            'companyPhone',
+            'companyDoc',
+            'logoDataUrl',
+            'updatedAt'
+          ])
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow delete: if false;
+      }
+
+      match /clients/{clientId} {
+        allow get: if isValidId(userId)
+          && isValidId(clientId)
+          && isVerifiedOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow list: if isValidId(userId)
+          && isVerifiedOwner(userId)
+          && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(clientId)
+          && isVerifiedOwner(userId)
+          && isValidQuoteClient(incoming(), userId, clientId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isValidId(userId)
+          && isValidId(clientId)
+          && isVerifiedOwner(userId)
+          && isValidQuoteClient(incoming(), userId, clientId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name',
+            'phone',
+            'address',
+            'email',
+            'notes',
+            'updatedAt'
+          ])
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow delete: if isValidId(userId)
+          && isValidId(clientId)
+          && isVerifiedOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+      }
+
+      match /quotes/{quoteId} {
+        allow get: if isValidId(userId)
+          && isValidId(quoteId)
+          && isVerifiedOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow list: if isValidId(userId)
+          && isVerifiedOwner(userId)
+          && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(quoteId)
+          && isVerifiedOwner(userId)
+          && isValidQuote(incoming(), userId, quoteId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isValidId(userId)
+          && isValidId(quoteId)
+          && isVerifiedOwner(userId)
+          && isValidQuote(incoming(), userId, quoteId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'number',
+            'clientId',
+            'clientName',
+            'clientPhone',
+            'clientAddress',
+            'issueDate',
+            'validUntil',
+            'status',
+            'items',
+            'discount',
+            'total',
+            'notes',
+            'updatedAt'
+          ])
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow delete: if isValidId(userId)
+          && isValidId(quoteId)
+          && isVerifiedOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "Remix Agenda Técnica — App \u0026 APK",
+  "description": "Agenda de atendimentos técnicos para segurança eletrônica.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
